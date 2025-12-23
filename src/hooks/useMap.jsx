@@ -1,37 +1,17 @@
+import {
+  DEFAULT_MAX_ZOOM,
+  DEFAULT_MIN_ZOOM,
+  DEFAULT_ZOOM,
+  MAP_CENTER,
+  MAP_CONTROLS_OPTIONS,
+  MAP_LAYERS,
+} from "@/lib/constants/map";
 import Map from "ol/Map";
 import View from "ol/View";
 import { defaults as defaultControls } from "ol/control";
 import TileLayer from "ol/layer/Tile";
-import { fromLonLat } from "ol/proj";
 import XYZ from "ol/source/XYZ";
 import { useEffect, useRef, useState } from "react";
-
-// Static configuration kept outside the hook to avoid re-creation
-const MAP_CENTER = fromLonLat([70.383044, 20.907235]);
-const DEFAULT_ZOOM = 19;
-const DEFAULT_MAX_ZOOM = 21; // Higher value = more zoom in allowed
-const DEFAULT_MIN_ZOOM = 15; // Lower value = less zoom out allowed
-
-const MAP_LAYERS = {
-  SATELLITE: {
-    name: "satellite",
-    url: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
-    maxZoom: DEFAULT_MAX_ZOOM,
-  },
-  STREET: {
-    name: "street",
-    url: "https://{a-c}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    maxZoom: DEFAULT_MAX_ZOOM,
-  },
-};
-
-const MAP_CONTROLS_OPTIONS = {
-  zoom: true,
-  rotate: false,
-  attribution: true,
-  fullscreen: false,
-  zoomSlider: false,
-};
 
 export function useMap(mapRef) {
   const [baseLayer, setBaseLayer] = useState(MAP_LAYERS.SATELLITE.name);

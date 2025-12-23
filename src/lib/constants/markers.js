@@ -1,0 +1,14 @@
+export const MARKER_STYLES = {
+  CIRCLE_RADIUS: 10,
+  FILL_COLOR: "#ef4444",
+  STROKE_COLOR: "#ffffff",
+  STROKE_WIDTH: 3,
+  TEXT_OFFSET_Y: -25,
+  TEXT_FILL_COLOR: "#1f2937",
+  TEXT_STROKE_COLOR: "#ffffff",
+  TEXT_STROKE_WIDTH: 4,
+  TEXT_FONT: "bold 14px sans-serif",
+  TEXT_SCALE: 1.2,
+  Z_INDEX: 1000,
+  HIT_TOLERANCE: 5,
+};
