@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Home, Plus, Settings } from "lucide-react";
+import { Home, Map, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -10,6 +10,11 @@ const navItems = [
     name: "Home",
     href: "/owner/dashboard",
     icon: Home,
+  },
+  {
+    name: "Map",
+    href: "/",
+    icon: Map,
   },
   {
     name: "Settings",

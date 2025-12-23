@@ -1,7 +1,7 @@
 import { fromLonLat } from "ol/proj";
 
 export const MAP_CENTER = fromLonLat([70.383044, 20.907235]);
-export const DEFAULT_ZOOM = 21;
+export const DEFAULT_ZOOM = 20;
 export const DEFAULT_MAX_ZOOM = 21;
 export const DEFAULT_MIN_ZOOM = 3;
 
