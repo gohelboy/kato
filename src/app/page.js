@@ -7,7 +7,7 @@ import { Suspense } from "react";
 
 function MapPageContent() {
   return (
-    <AppShell subtitle="Find fresh fish nearby" fullBleed>
+    <AppShell fullBleed compact hideHeader>
       <OLmap />
     </AppShell>
   );

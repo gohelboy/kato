@@ -92,35 +92,37 @@ const OLmap = () => {
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-border bg-card/95 px-3 py-2 backdrop-blur-md">
-        <div className="mx-auto flex max-w-lg items-center gap-2">
-          <MapSearchBar
-            embedded
-            className="flex-1"
-            query={searchQuery}
-            onQueryChange={setSearchQuery}
-            onClear={handleClearSearch}
-            resultCount={filteredKatos.length}
-            totalCount={katos.length}
-            isLoading={isKatosLoading}
-          />
-          {!isMobile && (
-            <MapLayerToggle
-              baseLayer={baseLayer}
-              onLayerChange={setBaseLayer}
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="map-shell relative min-h-0 flex-1 overflow-hidden bg-slate-100">
+    <div className="relative h-full min-h-0">
+      <div className="map-shell relative h-full overflow-hidden bg-slate-100">
         <LoadingOverlay isLoading={isLoading} />
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-3 md:pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="pointer-events-auto mx-auto flex max-w-lg items-start gap-2">
+            <MapSearchBar
+              embedded
+              compact
+              showBrand
+              className="min-w-0 flex-1"
+              query={searchQuery}
+              onQueryChange={setSearchQuery}
+              onClear={handleClearSearch}
+              resultCount={filteredKatos.length}
+              totalCount={katos.length}
+              isLoading={isKatosLoading}
+            />
+            {!isMobile && (
+              <MapLayerToggle
+                baseLayer={baseLayer}
+                onLayerChange={setBaseLayer}
+              />
+            )}
+          </div>
+        </div>
 
         {isMobile && (
           <MapLayerFab
             onClick={() => setShowStyleSheet(true)}
-            className="absolute bottom-4 right-4 z-20"
+            className="absolute bottom-3 right-3 z-20 h-10 w-10"
           />
         )}
 

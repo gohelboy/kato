@@ -21,15 +21,20 @@ export function Logo({ className, size = "md" }) {
   );
 }
 
-export function LogoWithText({ subtitle, className }) {
+export function LogoWithText({ subtitle, className, compact = false }) {
   return (
-    <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
-      <Logo size="md" />
+    <div className={cn("flex min-w-0 items-center gap-2", compact ? "gap-2" : "gap-2.5", className)}>
+      <Logo size={compact ? "sm" : "md"} />
       <div className="min-w-0">
-        <p className="truncate text-base font-bold tracking-tight text-foreground">
+        <p
+          className={cn(
+            "truncate font-bold tracking-tight text-foreground",
+            compact ? "text-sm" : "text-base"
+          )}
+        >
           Kato
         </p>
-        {subtitle && (
+        {subtitle && !compact && (
           <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
         )}
       </div>
