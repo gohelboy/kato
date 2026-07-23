@@ -1,9 +1,9 @@
 import * as schema from "@/db/schema";
-import { normalizeDatabaseUrl } from "@/lib/database-url";
+import { resolveDatabaseUrl } from "@/lib/database-url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-const connectionString = normalizeDatabaseUrl(process.env.DATABASE_URL);
+const connectionString = resolveDatabaseUrl();
 
 const client = postgres(connectionString, {
   prepare: false,
