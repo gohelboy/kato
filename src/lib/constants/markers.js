@@ -35,8 +35,7 @@ export function getFishIconSrc(isOpen = true) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(FISH_SVG(color))}`;
 }
 
-export const KATO_FISH_ICON_SRC = getFishIconSrc(true);
-export const KATO_PIN_ICON_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PIN_SVG)}`;
+const KATO_PIN_ICON_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PIN_SVG)}`;
 
 export function createPinIconStyle(scale = MARKER_STYLES.PIN_SCALE) {
   return new Style({

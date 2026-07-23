@@ -1,47 +1,30 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchKatos as fetchKatosAPI } from "@/lib/api/kato";
 
-/**
- * Custom hook for managing katos data
- */
 export function useKatos() {
   const [katos, setKatos] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
 
-  const fetchKatos = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const result = await fetchKatosAPI({ includeListings: true });
+  const loadKatos = useCallback(async () => {
+    setIsLoading(true);
+    const result = await fetchKatosAPI({ includeListings: true });
 
-      if (result.success) {
-        // Handle both nested and flat response structures
-        const katosData = Array.isArray(result.data)
-          ? result.data
-          : result.data?.data || [];
-        setKatos(katosData);
-      } else {
-        setError(result.error || "Failed to fetch katos");
-        setKatos([]);
-      }
-    } catch (err) {
-      console.error("Error fetching katos:", err);
-      setError(err.message || "Failed to fetch katos");
+    if (result.success) {
+      const katosData = Array.isArray(result.data)
+        ? result.data
+        : result.data?.data || [];
+      setKatos(katosData);
+    } else {
+      console.error("Error fetching katos:", result.error);
       setKatos([]);
-    } finally {
-      setIsLoading(false);
     }
+
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {
-    fetchKatos();
-  }, [fetchKatos]);
+    loadKatos();
+  }, [loadKatos]);
 
-  return {
-    katos,
-    isLoading,
-    error,
-    refetch: fetchKatos,
-  };
+  return { katos, isLoading };
 }

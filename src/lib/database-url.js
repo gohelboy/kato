@@ -116,13 +116,3 @@ function encodeDatabasePassword(url) {
 
   return `${schemeMatch[0]}${user}:${encodeURIComponent(password)}@${hostAndRest}`;
 }
-
-export function getDatabaseHost(url) {
-  try {
-    const parsed = new URL(url.replace(/^postgres(ql)?:\/\//, "http://"));
-    return parsed.hostname;
-  } catch {
-    const match = url.match(/@([^/?]+)/);
-    return match?.[1] ?? "unknown";
-  }
-}

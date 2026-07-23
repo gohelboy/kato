@@ -1,5 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase";
 import {
+  mapFishListing,
   mapKato,
   mapKatoInsert,
   mapKatoUpdate,
@@ -32,8 +33,8 @@ export async function getAllKatos({ limit = 100, offset = 0 } = {}) {
 }
 
 export async function getKatosWithListings({ limit = 100, offset = 0 } = {}) {
-  const supabase = getClient();
   const { data: katoList, count } = await getAllKatos({ limit, offset });
+  const supabase = getClient();
 
   const { data: listings, error } = await supabase
     .from("fish_listings")
@@ -43,20 +44,10 @@ export async function getKatosWithListings({ limit = 100, offset = 0 } = {}) {
   throwIfError(error, "Failed to fetch fish listings");
 
   const listingsByKatoId = (listings ?? []).reduce((acc, listing) => {
-    const mapped = {
-      id: listing.id,
-      katoId: listing.kato_id,
-      fishName: listing.fish_name,
-      pricePerKg: listing.price_per_kg,
-      status: listing.status,
-      createdAt: listing.created_at,
-      updatedAt: listing.updated_at,
-    };
-
+    const mapped = mapFishListing(listing);
     if (!acc[mapped.katoId]) {
       acc[mapped.katoId] = [];
     }
-
     acc[mapped.katoId].push(mapped);
     return acc;
   }, {});

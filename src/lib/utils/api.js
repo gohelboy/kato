@@ -60,23 +60,3 @@ export function createValidationErrorResponse(errors, status = 400) {
     { status }
   );
 }
-
-/**
- * Handle API route errors
- */
-export function handleApiError(
-  error,
-  defaultMessage = "Internal server error"
-) {
-  if (error instanceof Error) {
-    return {
-      message: error.message || defaultMessage,
-      status: 500,
-    };
-  }
-
-  return {
-    message: defaultMessage,
-    status: 500,
-  };
-}

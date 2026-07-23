@@ -15,17 +15,6 @@ function throwIfError(error, message) {
   }
 }
 
-export async function getAllListings() {
-  const supabase = getClient();
-  const { data, error } = await supabase
-    .from("fish_listings")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  throwIfError(error, "Failed to fetch listings");
-  return (data ?? []).map(mapFishListing);
-}
-
 export async function getListingsByKatoId(katoId) {
   const supabase = getClient();
   const { data, error } = await supabase
