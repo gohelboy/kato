@@ -17,23 +17,34 @@ export function createSuccessResponse(data, message, status = 200) {
 /**
  * Create an error response
  */
+function getErrorCauseMessage(error) {
+  const cause = error?.cause;
+  if (!cause) return undefined;
+  if (typeof cause === "string") return cause;
+  if (cause instanceof Error) return cause.message;
+  if (typeof cause.message === "string") return cause.message;
+  return undefined;
+}
+
 export function createErrorResponse(error, status = 500) {
   const isDevelopment = process.env.NODE_ENV === "development";
+  const causeMessage = getErrorCauseMessage(error);
 
   return NextResponse.json(
     {
       success: false,
-      error: error.message || "Internal server error",
+      error: causeMessage || error.message || "Internal server error",
       ...(isDevelopment && {
         details: {
           message: error.message,
+          cause: causeMessage,
           stack: error.stack,
           name: error.name,
           ...(error.code && { code: error.code }),
         },
       }),
     },
-    { status }
+    { status },
   );
 }
 

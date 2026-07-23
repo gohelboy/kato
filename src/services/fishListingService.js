@@ -1,64 +1,89 @@
-import { fishListings } from "@/db/schema";
-import { db } from "@/lib/db";
-import { desc, eq } from "drizzle-orm";
+import { createServerSupabaseClient } from "@/lib/supabase";
+import {
+  mapFishListing,
+  mapFishListingInsert,
+  mapFishListingUpdate,
+} from "@/lib/mappers";
+
+function getClient() {
+  return createServerSupabaseClient();
+}
+
+function throwIfError(error, message) {
+  if (error) {
+    throw new Error(error.message || message);
+  }
+}
 
 export async function getAllListings() {
-  return db
-    .select()
-    .from(fishListings)
-    .orderBy(desc(fishListings.createdAt));
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  throwIfError(error, "Failed to fetch listings");
+  return (data ?? []).map(mapFishListing);
 }
 
 export async function getListingsByKatoId(katoId) {
-  return db
-    .select()
-    .from(fishListings)
-    .where(eq(fishListings.katoId, katoId))
-    .orderBy(desc(fishListings.createdAt));
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .select("*")
+    .eq("kato_id", katoId)
+    .order("created_at", { ascending: false });
+
+  throwIfError(error, "Failed to fetch listings");
+  return (data ?? []).map(mapFishListing);
 }
 
 export async function getListingById(id) {
-  const [listing] = await db
-    .select()
-    .from(fishListings)
-    .where(eq(fishListings.id, id))
-    .limit(1);
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
 
-  return listing;
+  throwIfError(error, "Failed to fetch listing");
+  return mapFishListing(data);
 }
 
 export async function createFishListing(katoId, listingData) {
-  const [listing] = await db
-    .insert(fishListings)
-    .values({
-      katoId,
-      fishName: listingData.fishName,
-      pricePerKg: listingData.pricePerKg,
-      status: listingData.status || "available",
-    })
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .insert(mapFishListingInsert(katoId, listingData))
+    .select("*")
+    .single();
 
-  return listing;
+  throwIfError(error, "Failed to create listing");
+  return mapFishListing(data);
 }
 
 export async function updateFishListing(id, updateData) {
-  const [listing] = await db
-    .update(fishListings)
-    .set({
-      ...updateData,
-      updatedAt: new Date(),
-    })
-    .where(eq(fishListings.id, id))
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .update(mapFishListingUpdate(updateData))
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return listing;
+  throwIfError(error, "Failed to update listing");
+  return mapFishListing(data);
 }
 
 export async function deleteFishListing(id) {
-  const [listing] = await db
-    .delete(fishListings)
-    .where(eq(fishListings.id, id))
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("fish_listings")
+    .delete()
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return listing;
+  throwIfError(error, "Failed to delete listing");
+  return mapFishListing(data);
 }

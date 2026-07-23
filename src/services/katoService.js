@@ -1,41 +1,63 @@
-import { fishListings, katos } from "@/db/schema";
-import { db } from "@/lib/db";
-import { eq, desc, count } from "drizzle-orm";
+import { createServerSupabaseClient } from "@/lib/supabase";
+import {
+  mapKato,
+  mapKatoInsert,
+  mapKatoUpdate,
+} from "@/lib/mappers";
 
-/**
- * Get all katos with pagination
- */
+function getClient() {
+  return createServerSupabaseClient();
+}
+
+function throwIfError(error, message) {
+  if (error) {
+    throw new Error(error.message || message);
+  }
+}
+
 export async function getAllKatos({ limit = 100, offset = 0 } = {}) {
-  const allKatos = await db
-    .select()
-    .from(katos)
-    .orderBy(desc(katos.createdAt))
-    .limit(limit)
-    .offset(offset);
+  const supabase = getClient();
+  const { data, error, count } = await supabase
+    .from("katos")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
 
-  const [totalResult] = await db.select({ count: count() }).from(katos);
+  throwIfError(error, "Failed to fetch katos");
 
   return {
-    data: allKatos,
-    count: totalResult.count,
+    data: (data ?? []).map(mapKato),
+    count: count ?? 0,
   };
 }
 
-/**
- * Get all katos with nested fish listings (for map search)
- */
 export async function getKatosWithListings({ limit = 100, offset = 0 } = {}) {
+  const supabase = getClient();
   const { data: katoList, count } = await getAllKatos({ limit, offset });
-  const allListings = await db
-    .select()
-    .from(fishListings)
-    .orderBy(desc(fishListings.createdAt));
 
-  const listingsByKatoId = allListings.reduce((acc, listing) => {
-    if (!acc[listing.katoId]) {
-      acc[listing.katoId] = [];
+  const { data: listings, error } = await supabase
+    .from("fish_listings")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  throwIfError(error, "Failed to fetch fish listings");
+
+  const listingsByKatoId = (listings ?? []).reduce((acc, listing) => {
+    const mapped = {
+      id: listing.id,
+      katoId: listing.kato_id,
+      fishName: listing.fish_name,
+      pricePerKg: listing.price_per_kg,
+      status: listing.status,
+      createdAt: listing.created_at,
+      updatedAt: listing.updated_at,
+    };
+
+    if (!acc[mapped.katoId]) {
+      acc[mapped.katoId] = [];
     }
-    acc[listing.katoId].push(listing);
+
+    acc[mapped.katoId].push(mapped);
     return acc;
   }, {});
 
@@ -47,58 +69,52 @@ export async function getKatosWithListings({ limit = 100, offset = 0 } = {}) {
   return { data, count };
 }
 
-/**
- * Get a single kato by ID
- */
 export async function getKatoById(id) {
-  const [kato] = await db.select().from(katos).where(eq(katos.id, id)).limit(1);
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("katos")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
 
-  return kato;
+  throwIfError(error, "Failed to fetch kato");
+  return mapKato(data);
 }
 
-/**
- * Create a new kato
- */
 export async function createKato(katoData) {
-  const [newKato] = await db
-    .insert(katos)
-    .values({
-      katoName: katoData.katoName,
-      ownerName: katoData.ownerName,
-      contactNumber: katoData.contactNumber,
-      latitude: katoData.latitude,
-      longitude: katoData.longitude,
-      isOpen: katoData.isOpen ?? true,
-    })
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("katos")
+    .insert(mapKatoInsert(katoData))
+    .select("*")
+    .single();
 
-  return newKato;
+  throwIfError(error, "Failed to create kato");
+  return mapKato(data);
 }
 
-/**
- * Update an existing kato
- */
 export async function updateKato(id, updateData) {
-  const [updatedKato] = await db
-    .update(katos)
-    .set({
-      ...updateData,
-      updatedAt: new Date(),
-    })
-    .where(eq(katos.id, id))
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("katos")
+    .update(mapKatoUpdate(updateData))
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return updatedKato;
+  throwIfError(error, "Failed to update kato");
+  return mapKato(data);
 }
 
-/**
- * Delete a kato
- */
 export async function deleteKato(id) {
-  const [deletedKato] = await db
-    .delete(katos)
-    .where(eq(katos.id, id))
-    .returning();
+  const supabase = getClient();
+  const { data, error } = await supabase
+    .from("katos")
+    .delete()
+    .eq("id", id)
+    .select("*")
+    .single();
 
-  return deletedKato;
+  throwIfError(error, "Failed to delete kato");
+  return mapKato(data);
 }
