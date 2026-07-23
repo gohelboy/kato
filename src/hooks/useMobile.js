@@ -3,20 +3,20 @@ import { useEffect, useState } from "react";
 const MOBILE_BREAKPOINT = 768;
 
 /**
- * Custom hook to detect mobile devices
+ * Mobile-first breakpoint detection.
+ * Defaults to mobile to avoid desktop UI flash on phones.
  */
 export function useMobile() {
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(true);
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
+    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
 
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
+    const update = () => setIsMobile(mql.matches);
+    update();
 
-    return () => window.removeEventListener("resize", checkMobile);
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
   }, []);
 
   return isMobile;

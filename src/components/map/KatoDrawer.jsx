@@ -1,65 +1,125 @@
 "use client";
 
+import { Avatar } from "@/components/shared/Avatar";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { PageSpinner } from "@/components/shared/PageSpinner";
+import { Button } from "@/components/ui/button";
+import { CallButton } from "@/components/ui/CallButton";
+import { NavigateButton } from "@/components/ui/NavigateButton";
+import { Badge } from "@/components/ui/badge";
 import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { User, Phone, MapPin, X } from "lucide-react";
+import { fetchFishListings } from "@/lib/api/fishListing";
+import { formatFishPricePerKg } from "@/lib/utils/format";
+import { Fish, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
-/**
- * Drawer component for displaying kato details
- */
 export function KatoDrawer({ open, onOpenChange, kato }) {
+  const [listings, setListings] = useState([]);
+  const [isLoadingListings, setIsLoadingListings] = useState(false);
+
+  useEffect(() => {
+    if (!open || !kato?.id) {
+      setListings([]);
+      return;
+    }
+
+    const loadListings = async () => {
+      setIsLoadingListings(true);
+      const result = await fetchFishListings(kato.id);
+      setListings(
+        result.success && Array.isArray(result.data) ? result.data : []
+      );
+      setIsLoadingListings(false);
+    };
+
+    loadListings();
+  }, [open, kato?.id]);
+
   if (!kato) return null;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
-        <DrawerHeader>
-          <DrawerTitle>{kato.katoName}</DrawerTitle>
-          <DrawerDescription>Kato Details</DrawerDescription>
+        <DrawerHeader className="border-b border-border">
+          <div className="flex items-start gap-3">
+            <Avatar name={kato.ownerName} size="lg" />
+            <div className="min-w-0 flex-1 pt-1">
+              <DrawerTitle className="truncate text-xl">{kato.katoName}</DrawerTitle>
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                {kato.ownerName}
+              </p>
+            </div>
+          </div>
         </DrawerHeader>
-        <div className="px-4 pb-4 space-y-4">
-          <div className="flex items-start gap-3">
-            <User className="h-5 w-5 text-slate-400 mt-0.5 shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-slate-500">Owner</p>
-              <p className="text-base text-slate-900 mt-1">{kato.ownerName}</p>
-            </div>
+
+        <div className="space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
+          <div className="grid grid-cols-2 gap-2">
+            <CallButton
+              phoneNumber={kato.contactNumber}
+              label="Call"
+              size="default"
+              className="h-12 w-full rounded-xl text-sm"
+            />
+            <NavigateButton
+              latitude={kato.latitude}
+              longitude={kato.longitude}
+              label="Navigate"
+              size="default"
+              className="h-12 w-full rounded-xl bg-card text-sm"
+            />
           </div>
-          <div className="flex items-start gap-3">
-            <Phone className="h-5 w-5 text-slate-400 mt-0.5 shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-slate-500">
-                Contact Number
-              </p>
-              <p className="text-base text-slate-900 mt-1">
-                {kato.contactNumber}
-              </p>
+
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Fish className="h-5 w-5 text-primary" aria-hidden="true" />
+                <h3 className="font-semibold">Fish Available</h3>
+              </div>
+              {!isLoadingListings && listings.length > 0 && (
+                <Badge variant="secondary">{listings.length}</Badge>
+              )}
             </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <MapPin className="h-5 w-5 text-slate-400 mt-0.5 shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-slate-500">Location</p>
-              <p className="text-sm text-slate-600 mt-1">
-                Latitude: {parseFloat(kato.latitude).toFixed(6)}
-                <br />
-                Longitude: {parseFloat(kato.longitude).toFixed(6)}
-              </p>
-            </div>
-          </div>
+
+            {isLoadingListings ? (
+              <PageSpinner label="Loading fish…" className="py-6" />
+            ) : listings.length === 0 ? (
+              <EmptyState
+                icon={Fish}
+                title="No listings yet"
+                description="Call the owner to check what's available today."
+                className="py-6"
+              />
+            ) : (
+              <ul className="space-y-2" aria-label="Fish listings">
+                {listings.map((listing) => (
+                  <li
+                    key={listing.id}
+                    className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3"
+                  >
+                    <span className="min-w-0 truncate font-medium">
+                      {listing.fishName}
+                    </span>
+                    <span className="tabular-nums shrink-0 rounded-lg bg-success/10 px-2.5 py-1 text-sm font-bold text-success">
+                      {formatFishPricePerKg(listing.pricePerKg)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
+
         <DrawerFooter>
           <DrawerClose asChild>
-            <Button variant="outline" className="gap-2">
-              <X className="h-4 w-4" />
+            <Button variant="outline" className="h-11 w-full rounded-xl">
+              <X className="h-4 w-4" aria-hidden="true" />
               Close
             </Button>
           </DrawerClose>

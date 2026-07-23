@@ -1,54 +1,65 @@
 "use client";
 
-import { Map as MapIcon, Satellite, User } from "lucide-react";
+import { Logo } from "@/components/shared/Logo";
+import { cn } from "@/lib/utils";
+import { Layers, Map as MapIcon, Satellite, Store } from "lucide-react";
 import Link from "next/link";
 
-/**
- * Desktop map controls component
- */
-export function MapControlsDesktop({ baseLayer, onLayerChange }) {
+function FloatingButton({ className, children, ...props }) {
   return (
-    <>
-      <Link
-        href="/owner/dashboard"
-        className="absolute right-4 top-4 z-10 min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 bg-white/90 shadow-lg backdrop-blur-md text-slate-700 hover:bg-slate-100 active:bg-slate-200"
-        aria-label="Go to dashboard"
-      >
-        <User className="h-4 w-4" />
-      </Link>
-      <div className="absolute right-4 top-20 z-10 flex items-center gap-2 rounded-full bg-white/90 px-2 py-1 shadow-lg backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => onLayerChange("satellite")}
-          className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 ${
-            baseLayer === "satellite"
-              ? "bg-slate-900 text-white shadow-md"
-              : "bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200"
-          }`}
-        >
-          <Satellite className="h-4 w-4" />
-          Satellite
-        </button>
-        <button
-          type="button"
-          onClick={() => onLayerChange("street")}
-          className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-2 ${
-            baseLayer === "street"
-              ? "bg-slate-900 text-white shadow-md"
-              : "bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200"
-          }`}
-        >
-          <MapIcon className="h-4 w-4" />
-          Street
-        </button>
-      </div>
-    </>
+    <button
+      type="button"
+      className={cn(
+        "glass-panel flex min-h-11 items-center justify-center rounded-2xl px-4 text-sm font-semibold text-foreground transition-[transform,background-color] active:scale-95",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </button>
   );
 }
 
-/**
- * Mobile map controls component
- */
+export function MapControlsDesktop({ baseLayer, onLayerChange }) {
+  return (
+    <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
+      <Link
+        href="/owner/dashboard"
+        className="glass-panel flex min-h-11 items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-foreground transition-[transform,background-color] hover:bg-card active:scale-95"
+        aria-label="Open owner dashboard"
+      >
+        <Store className="h-4 w-4" aria-hidden="true" />
+        Owner
+      </Link>
+
+      <div className="glass-panel flex gap-1 rounded-2xl p-1">
+        <FloatingButton
+          onClick={() => onLayerChange("satellite")}
+          className={cn(
+            "min-h-10 rounded-xl border-0 bg-transparent px-3 shadow-none",
+            baseLayer === "satellite" && "bg-primary text-primary-foreground"
+          )}
+          aria-pressed={baseLayer === "satellite"}
+        >
+          <Satellite className="h-4 w-4" aria-hidden="true" />
+          Satellite
+        </FloatingButton>
+        <FloatingButton
+          onClick={() => onLayerChange("street")}
+          className={cn(
+            "min-h-10 rounded-xl border-0 bg-transparent px-3 shadow-none",
+            baseLayer === "street" && "bg-primary text-primary-foreground"
+          )}
+          aria-pressed={baseLayer === "street"}
+        >
+          <MapIcon className="h-4 w-4" aria-hidden="true" />
+          Street
+        </FloatingButton>
+      </div>
+    </div>
+  );
+}
+
 export function MapControlsMobile({
   baseLayer,
   onLayerChange,
@@ -57,83 +68,72 @@ export function MapControlsMobile({
 }) {
   return (
     <>
-      <Link
-        href="/owner/dashboard"
-        className="absolute right-4 top-4 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg backdrop-blur-md active:scale-95"
-        aria-label="Go to dashboard"
-      >
-        <User className="h-5 w-5 text-slate-900" />
-      </Link>
-      <button
-        type="button"
-        onClick={onToggleBottomSheet}
-        className="absolute right-4 top-20 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/90 shadow-lg backdrop-blur-md active:scale-95"
-        aria-label="Toggle map controls"
-      >
-        <svg
-          className={`h-6 w-6 text-slate-900 transition-transform ${
-            showBottomSheet ? "rotate-180" : ""
-          }`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
+      <div className="absolute right-4 top-4 z-10 flex flex-col gap-2 safe-area-inset">
+        <Link
+          href="/owner/dashboard"
+          className="glass-panel flex h-12 w-12 items-center justify-center rounded-2xl active:scale-95"
+          aria-label="Open owner dashboard"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
+          <Store className="h-5 w-5 text-primary" aria-hidden="true" />
+        </Link>
+
+        <button
+          type="button"
+          onClick={onToggleBottomSheet}
+          className="glass-panel flex h-12 w-12 items-center justify-center rounded-2xl active:scale-95"
+          aria-label="Change map style"
+          aria-expanded={showBottomSheet}
+        >
+          <Layers className="h-5 w-5 text-primary" aria-hidden="true" />
+        </button>
+      </div>
+
+      {showBottomSheet && (
+        <button
+          type="button"
+          className="fixed inset-0 z-10 bg-black/20 backdrop-blur-[1px]"
+          onClick={onToggleBottomSheet}
+          aria-label="Close map style menu"
+        />
+      )}
 
       <div
-        className={`absolute bottom-0 left-0 right-0 z-20 transform rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${
-          showBottomSheet ? "translate-y-0" : "translate-y-full"
-        }`}
-        style={{
-          paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
-        }}
+        className={cn(
+          "absolute bottom-0 left-0 right-0 z-20 rounded-t-2xl border-t border-border bg-card shadow-2xl transition-transform duration-300 ease-out safe-area-bottom",
+          showBottomSheet ? "translate-y-0" : "translate-y-full pointer-events-none"
+        )}
+        role="dialog"
+        aria-hidden={!showBottomSheet}
       >
-        <div className="flex justify-center pt-3 pb-2">
-          <div className="h-1 w-12 rounded-full bg-slate-300"></div>
-        </div>
-
-        <div className="px-4 pb-4">
-          <h3 className="mb-4 text-lg font-semibold text-slate-900">
-            Map Style
-          </h3>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                onLayerChange("satellite");
-                onToggleBottomSheet();
-              }}
-              className={`flex-1 min-h-[56px] rounded-2xl px-4 py-3 text-base font-semibold transition-all active:scale-95 flex items-center justify-center gap-2 ${
-                baseLayer === "satellite"
-                  ? "bg-slate-900 text-white shadow-md"
-                  : "bg-slate-100 text-slate-700 active:bg-slate-200"
-              }`}
-            >
-              <Satellite className="h-5 w-5" />
-              Satellite
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onLayerChange("street");
-                onToggleBottomSheet();
-              }}
-              className={`flex-1 min-h-[56px] rounded-2xl px-4 py-3 text-base font-semibold transition-all active:scale-95 flex items-center justify-center gap-2 ${
-                baseLayer === "street"
-                  ? "bg-slate-900 text-white shadow-md"
-                  : "bg-slate-100 text-slate-700 active:bg-slate-200"
-              }`}
-            >
-              <MapIcon className="h-5 w-5" />
-              Street
-            </button>
+        <div className="px-5 pb-5 pt-2">
+          <div className="mb-4 flex items-center gap-2">
+            <Logo size="sm" />
+            <h3 className="text-base font-bold">Map Style</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { id: "satellite", label: "Satellite", icon: Satellite },
+              { id: "street", label: "Street", icon: MapIcon },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  onLayerChange(id);
+                  onToggleBottomSheet();
+                }}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-sm font-semibold transition-colors active:scale-[0.98]",
+                  baseLayer === id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-muted/50 text-foreground"
+                )}
+                aria-pressed={baseLayer === id}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

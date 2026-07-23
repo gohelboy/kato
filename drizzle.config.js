@@ -1,7 +1,12 @@
+import dotenv from "dotenv";
 import { defineConfig } from "drizzle-kit";
-const databaseUrl =
-  process.env.DATABASE_URL ||
-  "postgresql://postgres.chjhmoszwdbmdisjrhga:YVATn1eEN8jfQTWM@aws-1-ap-south-1.pooler.supabase.com:6543/postgres";
+import { normalizeDatabaseUrl } from "./src/lib/database-url.js";
+
+dotenv.config({ path: ".env.local" });
+dotenv.config();
+
+const databaseUrl = normalizeDatabaseUrl(process.env.DATABASE_URL);
+
 export default defineConfig({
   schema: "./src/db/schema.js",
   out: "./drizzle",

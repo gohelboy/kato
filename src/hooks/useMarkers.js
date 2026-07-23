@@ -4,69 +4,44 @@ import VectorSource from "ol/source/Vector";
 import { Feature } from "ol";
 import { Point } from "ol/geom";
 import { fromLonLat } from "ol/proj";
-import { Style, Fill, Stroke, Text } from "ol/style";
-import { MARKER_STYLES } from "@/lib/constants/markers";
+import { isEmpty } from "ol/extent";
+import { DEFAULT_MAX_ZOOM } from "@/lib/constants/map";
+import {
+  createKatoMarkerStyle,
+  MARKER_STYLES,
+} from "@/lib/constants/markers";
 
-/**
- * Custom hook for managing map markers
- */
-export function useMarkers(mapInstanceRef, katos) {
+export function useMarkers(mapInstanceRef, katos, isMapReady = false) {
   const markersLayerRef = useRef(null);
+  const hasFitToMarkersRef = useRef(false);
 
   useEffect(() => {
     const map = mapInstanceRef?.current;
-    if (!map || !katos.length) {
+    if (!isMapReady || !map || !katos.length) {
       return;
     }
 
-    // Remove existing markers layer if present
     if (markersLayerRef.current) {
       map.removeLayer(markersLayerRef.current);
       markersLayerRef.current = null;
     }
 
-    // Create features for each kato
     const features = katos
       .map((kato) => {
         const lng = parseFloat(kato.longitude);
         const lat = parseFloat(kato.latitude);
 
-        if (isNaN(lng) || isNaN(lat)) {
-          console.warn("Invalid coordinates for kato:", kato);
+        if (Number.isNaN(lng) || Number.isNaN(lat)) {
           return null;
         }
 
         const feature = new Feature({
           geometry: new Point(fromLonLat([lng, lat])),
-          kato: kato,
+          kato,
+          name: kato.katoName,
         });
 
-        // Create style for marker with fish emoji and label
-        // Use an array of styles to have both the emoji and the label
-        feature.setStyle([
-          new Style({
-            text: new Text({
-              text: "🦐",
-              offsetY: 0,
-              font: "bold 32px sans-serif",
-              scale: 1,
-            }),
-          }),
-          new Style({
-            text: new Text({
-              text: kato.katoName || "Kato",
-              offsetY: -28,
-              fill: new Fill({ color: MARKER_STYLES.TEXT_FILL_COLOR }),
-              stroke: new Stroke({
-                color: MARKER_STYLES.TEXT_STROKE_COLOR,
-                width: MARKER_STYLES.TEXT_STROKE_WIDTH,
-              }),
-              font: MARKER_STYLES.TEXT_FONT,
-              scale: MARKER_STYLES.TEXT_SCALE,
-            }),
-          }),
-        ]);
-
+        feature.setStyle(createKatoMarkerStyle(kato.katoName));
         return feature;
       })
       .filter(Boolean);
@@ -75,10 +50,7 @@ export function useMarkers(mapInstanceRef, katos) {
       return;
     }
 
-    // Create vector source and layer
-    const vectorSource = new VectorSource({
-      features: features,
-    });
+    const vectorSource = new VectorSource({ features });
 
     const vectorLayer = new VectorLayer({
       source: vectorSource,
@@ -88,13 +60,23 @@ export function useMarkers(mapInstanceRef, katos) {
     markersLayerRef.current = vectorLayer;
     map.addLayer(vectorLayer);
 
+    const extent = vectorSource.getExtent();
+    if (!hasFitToMarkersRef.current && !isEmpty(extent)) {
+      map.getView().fit(extent, {
+        padding: [80, 80, 80, 80],
+        maxZoom: Math.min(DEFAULT_MAX_ZOOM, 17),
+        duration: 400,
+      });
+      hasFitToMarkersRef.current = true;
+    }
+
     return () => {
       if (markersLayerRef.current && map) {
         map.removeLayer(markersLayerRef.current);
         markersLayerRef.current = null;
       }
     };
-  }, [mapInstanceRef, katos]);
+  }, [mapInstanceRef, katos, isMapReady]);
 
   return markersLayerRef;
 }

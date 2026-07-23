@@ -20,3 +20,18 @@ export const katos = pgTable("katos", {
     .defaultNow()
     .notNull(),
 });
+
+export const fishListings = pgTable("fish_listings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  katoId: uuid("kato_id")
+    .notNull()
+    .references(() => katos.id, { onDelete: "cascade" }),
+  fishName: text("fish_name").notNull(),
+  pricePerKg: doublePrecision("price_per_kg").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});

@@ -18,7 +18,8 @@ import { LoadingOverlay } from "@/components/map/LoadingOverlay";
 const OLmap = () => {
   const mapEl = useRef(null);
   const containerRef = useRef(null);
-  const { mapInstanceRef, baseLayer, setBaseLayer, isLoading } = useMap(mapEl);
+  const { mapInstanceRef, baseLayer, setBaseLayer, isLoading, isMapReady } =
+    useMap(mapEl);
   const { katos } = useKatos();
   const isMobile = useMobile();
   const [showBottomSheet, setShowBottomSheet] = useState(false);
@@ -26,7 +27,7 @@ const OLmap = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Handle markers
-  useMarkers(mapInstanceRef, katos);
+  useMarkers(mapInstanceRef, katos, isMapReady);
 
   // Handle map clicks
   const handleMarkerClick = useCallback((kato) => {
@@ -49,7 +50,7 @@ const OLmap = () => {
   return (
     <div
       ref={containerRef}
-      className="w-full h-screen safe-area-inset relative overflow-hidden"
+      className="w-full h-dvh safe-area-inset relative overflow-hidden bg-background"
       style={{
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",

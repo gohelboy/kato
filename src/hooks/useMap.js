@@ -20,6 +20,7 @@ export function useMap(mapRef) {
   const mapInstanceRef = useRef(null);
   const satelliteLayerRef = useRef(null);
   const streetLayerRef = useRef(null);
+  const [isMapReady, setIsMapReady] = useState(false);
 
   // Initialize map (run once when ref is ready)
   useEffect(() => {
@@ -69,6 +70,7 @@ export function useMap(mapRef) {
     });
 
     mapInstanceRef.current = map;
+    setIsMapReady(true);
 
     // Mark as loaded after map is ready
     map.once("rendercomplete", () => {
@@ -84,6 +86,7 @@ export function useMap(mapRef) {
       clearTimeout(timeoutId);
       map.setTarget(null);
       mapInstanceRef.current = null;
+      setIsMapReady(false);
     };
   }, [mapRef]);
 
@@ -111,5 +114,6 @@ export function useMap(mapRef) {
     baseLayer,
     setBaseLayer,
     isLoading,
+    isMapReady,
   };
 }
