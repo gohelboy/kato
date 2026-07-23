@@ -11,12 +11,20 @@ const API_BASE = "/api/kato";
  * @param {number} options.offset - Offset for pagination
  * @returns {Promise<{success: boolean, data?: Array, error?: string}>}
  */
-export async function fetchKatos({ limit = 100, offset = 0 } = {}) {
+export async function fetchKatos({
+  limit = 100,
+  offset = 0,
+  includeListings = false,
+} = {}) {
   try {
     const params = new URLSearchParams({
       limit: limit.toString(),
       offset: offset.toString(),
     });
+
+    if (includeListings) {
+      params.set("includeListings", "true");
+    }
 
     const response = await fetch(`${API_BASE}?${params}`);
 

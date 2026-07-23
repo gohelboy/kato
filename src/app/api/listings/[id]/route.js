@@ -29,6 +29,7 @@ export async function PUT(request, { params }) {
     if (validated.pricePerKg !== undefined) {
       updates.pricePerKg = validated.pricePerKg;
     }
+    if (validated.status) updates.status = validated.status;
 
     if (Object.keys(updates).length === 0) {
       return createErrorResponse(new Error("No fields to update"), 400);

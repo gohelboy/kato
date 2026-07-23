@@ -4,7 +4,7 @@ import {
   createValidationErrorResponse,
 } from "@/lib/utils/api";
 import { katoSchema } from "@/lib/validations/kato";
-import { createKato, getAllKatos } from "@/services/katoService";
+import { createKato, getAllKatos, getKatosWithListings } from "@/services/katoService";
 import { z } from "zod";
 
 export async function POST(request) {
@@ -37,8 +37,11 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get("limit") || "100", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
+    const includeListings = searchParams.get("includeListings") === "true";
 
-    const { data, count } = await getAllKatos({ limit, offset });
+    const { data, count } = includeListings
+      ? await getKatosWithListings({ limit, offset })
+      : await getAllKatos({ limit, offset });
 
     return createSuccessResponse({ data, count });
   } catch (error) {

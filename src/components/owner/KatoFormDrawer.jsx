@@ -38,11 +38,13 @@ export function KatoFormDrawer({
       contactNumber: "",
       latitude: "",
       longitude: "",
+      isOpen: true,
     },
   });
 
   const latitude = watch("latitude");
   const longitude = watch("longitude");
+  const isOpen = watch("isOpen");
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +55,7 @@ export function KatoFormDrawer({
       setValue("contactNumber", editingKato.contactNumber);
       setValue("latitude", editingKato.latitude.toString());
       setValue("longitude", editingKato.longitude.toString());
+      setValue("isOpen", editingKato.isOpen !== false);
     } else {
       reset();
     }
@@ -96,6 +99,7 @@ export function KatoFormDrawer({
         contactNumber: data.contactNumber.trim(),
         latitude: parseFloat(data.latitude),
         longitude: parseFloat(data.longitude),
+        ...(editingKato ? { isOpen: Boolean(data.isOpen) } : {}),
       };
 
       const result = editingKato
@@ -300,6 +304,34 @@ export function KatoFormDrawer({
                 </div>
               </div>
             </section>
+
+            {editingKato && (
+              <section className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Today&apos;s status
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Let buyers know if you&apos;re selling fish today.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: true, label: "Open today" },
+                    { value: false, label: "Closed today" },
+                  ].map(({ value, label }) => (
+                    <Button
+                      key={label}
+                      type="button"
+                      variant={isOpen === value ? "default" : "outline"}
+                      className="rounded-xl"
+                      onClick={() => setValue("isOpen", value)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+                <input type="hidden" {...register("isOpen")} />
+              </section>
+            )}
           </div>
 
           <DrawerFooter>

@@ -11,20 +11,35 @@ import {
   MARKER_STYLES,
 } from "@/lib/constants/markers";
 
-export function useMarkers(mapInstanceRef, katos, isMapReady = false) {
+function removeMarkersLayer(map, markersLayerRef) {
+  if (markersLayerRef.current && map) {
+    map.removeLayer(markersLayerRef.current);
+    markersLayerRef.current = null;
+  }
+}
+
+export function useMarkers(
+  mapInstanceRef,
+  katos,
+  isMapReady = false,
+  { refitKey = null } = {}
+) {
   const markersLayerRef = useRef(null);
-  const hasFitToMarkersRef = useRef(false);
+  const hasInitialFitRef = useRef(false);
+  const lastRefitKeyRef = useRef(null);
 
   useEffect(() => {
     const map = mapInstanceRef?.current;
-    if (!isMapReady || !map || !katos.length) {
+    if (!isMapReady || !map) {
       return;
     }
 
-    if (markersLayerRef.current) {
-      map.removeLayer(markersLayerRef.current);
-      markersLayerRef.current = null;
+    if (!katos.length) {
+      removeMarkersLayer(map, markersLayerRef);
+      return;
     }
+
+    removeMarkersLayer(map, markersLayerRef);
 
     const features = katos
       .map((kato) => {
@@ -38,10 +53,14 @@ export function useMarkers(mapInstanceRef, katos, isMapReady = false) {
         const feature = new Feature({
           geometry: new Point(fromLonLat([lng, lat])),
           kato,
-          name: kato.katoName,
+          name: kato.katoName || kato.kato_name,
         });
 
-        feature.setStyle(createKatoMarkerStyle(kato.katoName));
+        feature.setStyle(
+          createKatoMarkerStyle(kato.katoName || kato.kato_name, {
+            isOpen: kato.isOpen !== false,
+          })
+        );
         return feature;
       })
       .filter(Boolean);
@@ -61,22 +80,29 @@ export function useMarkers(mapInstanceRef, katos, isMapReady = false) {
     map.addLayer(vectorLayer);
 
     const extent = vectorSource.getExtent();
-    if (!hasFitToMarkersRef.current && !isEmpty(extent)) {
+    const shouldRefitForSearch =
+      refitKey && refitKey !== lastRefitKeyRef.current;
+    const shouldInitialFit = !hasInitialFitRef.current;
+
+    if (
+      !isEmpty(extent) &&
+      (shouldInitialFit || shouldRefitForSearch)
+    ) {
       map.getView().fit(extent, {
-        padding: [80, 80, 80, 80],
+        padding: [140, 80, 80, 80],
         maxZoom: Math.min(DEFAULT_MAX_ZOOM, 17),
         duration: 400,
       });
-      hasFitToMarkersRef.current = true;
+      hasInitialFitRef.current = true;
+      if (refitKey) {
+        lastRefitKeyRef.current = refitKey;
+      }
     }
 
     return () => {
-      if (markersLayerRef.current && map) {
-        map.removeLayer(markersLayerRef.current);
-        markersLayerRef.current = null;
-      }
+      removeMarkersLayer(map, markersLayerRef);
     };
-  }, [mapInstanceRef, katos, isMapReady]);
+  }, [mapInstanceRef, katos, isMapReady, refitKey]);
 
   return markersLayerRef;
 }

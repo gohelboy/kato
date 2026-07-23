@@ -24,6 +24,11 @@ export const metadata = {
     statusBarStyle: "default",
     title: "Kato",
   },
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport = {

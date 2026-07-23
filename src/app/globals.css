@@ -204,6 +204,26 @@ a,
   user-select: none;
 }
 
+/* Keep default controls clear of bottom navigation on main map */
+.map-shell .ol-zoom {
+  top: auto;
+  bottom: calc(var(--nav-height) + 0.75rem);
+  left: 0.75rem;
+}
+
+.map-shell .ol-attribution {
+  right: 0.5rem;
+  bottom: calc(var(--nav-height) + 0.35rem);
+  max-width: calc(100% - 5rem);
+}
+
+@media (min-width: 768px) {
+  .map-shell .ol-zoom {
+    bottom: calc(var(--nav-height) + 1rem);
+    left: 1rem;
+  }
+}
+
 /* Hide default OL controls in embedded pickers */
 .location-picker-map .ol-control {
   display: none;

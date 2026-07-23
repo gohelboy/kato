@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar } from "@/components/shared/Avatar";
+import { KatoOpenToggle } from "@/components/owner/KatoOpenToggle";
 import { Button } from "@/components/ui/button";
 import { CallButton } from "@/components/ui/CallButton";
 import {
@@ -8,11 +9,19 @@ import {
   CardFooter,
   CardTitle,
 } from "@/components/ui/card";
-import { Fish, Pencil } from "lucide-react";
+import { ShareButton } from "@/components/ui/ShareButton";
+import { Fish, MapPin, Pencil } from "lucide-react";
+import Link from "next/link";
 
-export function KatoCard({ kato, onEdit, onManageFish }) {
+export function KatoCard({
+  kato,
+  onEdit,
+  onManageFish,
+  onToggleOpen,
+  isTogglingOpen = false,
+}) {
   return (
-    <Card className="overflow-hidden gap-0 py-0">
+    <Card className="gap-0 overflow-hidden py-0">
       <div className="flex items-start gap-3 px-4 pb-3 pt-4">
         <Avatar name={kato.katoName} />
         <div className="min-w-0 flex-1">
@@ -32,22 +41,51 @@ export function KatoCard({ kato, onEdit, onManageFish }) {
         </Button>
       </div>
 
-      <CardFooter className="grid grid-cols-2 gap-2 border-t border-border bg-muted/30 px-4 py-3">
-        <CallButton
-          phoneNumber={kato.contactNumber}
-          label="Call"
-          size="sm"
-          className="h-10 w-full rounded-xl"
+      <div className="px-4 pb-3">
+        <KatoOpenToggle
+          kato={kato}
+          onToggle={onToggleOpen}
+          isUpdating={isTogglingOpen}
         />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onManageFish(kato)}
-          className="h-10 rounded-xl gap-2"
-        >
-          <Fish className="h-4 w-4" aria-hidden="true" />
-          Fish
-        </Button>
+      </div>
+
+      <CardFooter className="border-t border-border bg-muted/30 px-4 py-3 !block">
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => onManageFish(kato)}
+            className="h-10 w-full min-w-0 rounded-xl"
+          >
+            <Fish className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">Manage fish</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            asChild
+            className="h-10 w-full min-w-0 rounded-xl"
+          >
+            <Link href={`/?kato=${kato.id}`} aria-label={`View ${kato.katoName} on map`}>
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">View on map</span>
+            </Link>
+          </Button>
+          <ShareButton
+            katoId={kato.id}
+            katoName={kato.katoName}
+            label="Share"
+            size="sm"
+            variant="outline"
+            className="h-10 w-full min-w-0 rounded-xl"
+          />
+          <CallButton
+            phoneNumber={kato.contactNumber}
+            label="Call"
+            size="sm"
+            className="h-10 w-full min-w-0 rounded-xl"
+          />
+        </div>
       </CardFooter>
     </Card>
   );

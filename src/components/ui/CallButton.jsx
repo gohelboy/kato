@@ -17,10 +17,10 @@ export function CallButton({
       asChild
       size={size}
       variant={variant}
-      className={cn("gap-2 font-semibold shadow-sm", className)}
+      className={cn("w-full min-w-0 gap-2 font-semibold shadow-sm", className)}
     >
       <a href={getTelHref(phoneNumber)}>
-        <Phone className="h-5 w-5" aria-hidden="true" />
+        <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
         {label}
       </a>
     </Button>

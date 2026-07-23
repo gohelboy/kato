@@ -11,6 +11,7 @@ export const katoSchema = z.object({
     .number()
     .min(-180)
     .max(180, "Longitude must be between -180 and 180"),
+  isOpen: z.boolean().optional(),
 });
 
 export const katoUpdateSchema = z.object({
@@ -19,4 +20,5 @@ export const katoUpdateSchema = z.object({
   contactNumber: z.string().min(10).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  isOpen: z.boolean().optional(),
 });

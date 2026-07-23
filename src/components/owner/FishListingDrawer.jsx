@@ -22,6 +22,10 @@ import {
   updateFishListing,
 } from "@/lib/api/fishListing";
 import { formatFishPricePerKg } from "@/lib/utils/format";
+import {
+  LISTING_STATUS,
+  LISTING_STATUS_LABELS,
+} from "@/lib/constants/listings";
 import { Fish, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -38,9 +42,10 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
-    defaultValues: { fishName: "", pricePerKg: "" },
+    defaultValues: { fishName: "", pricePerKg: "", status: LISTING_STATUS.AVAILABLE },
   });
 
   const loadListings = useCallback(async () => {
@@ -67,6 +72,7 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
     const listingData = {
       fishName: data.fishName.trim(),
       pricePerKg: parseFloat(data.pricePerKg),
+      status: data.status || LISTING_STATUS.AVAILABLE,
     };
 
     const result = editingListing
@@ -87,6 +93,24 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
     setEditingListing(listing);
     setValue("fishName", listing.fishName);
     setValue("pricePerKg", listing.pricePerKg.toString());
+    setValue("status", listing.status || LISTING_STATUS.AVAILABLE);
+  };
+
+  const toggleListingStatus = async (listing) => {
+    const nextStatus =
+      listing.status === LISTING_STATUS.SOLD
+        ? LISTING_STATUS.AVAILABLE
+        : LISTING_STATUS.SOLD;
+
+    const result = await updateFishListing(listing.id, { status: nextStatus });
+    if (result.success) {
+      toast.success(
+        nextStatus === LISTING_STATUS.SOLD ? "Marked as sold" : "Marked available"
+      );
+      await loadListings();
+    } else {
+      toast.error(result.error || "Failed to update status");
+    }
   };
 
   const confirmDelete = async () => {
@@ -138,24 +162,52 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
               ) : listings.length === 0 ? (
                 <EmptyState
                   icon={Fish}
-                  title="No fish listed"
-                  description="Add what you're selling today — shrimp, prawn, pomfret, and more."
+                  title="No fish listed yet"
+                  description="Buyers won't see fish at this kato until you add today's stock."
+                  actionLabel="Add your first fish below"
+                  onAction={() => {
+                    document.getElementById("fishName")?.focus();
+                  }}
                   className="py-8"
                 />
               ) : (
                 <div className="space-y-2">
-                  {listings.map((listing) => (
+                  {listings.map((listing) => {
+                    const isSold = listing.status === LISTING_STATUS.SOLD;
+
+                    return (
                     <div
                       key={listing.id}
                       className="flex items-center justify-between rounded-xl border border-border bg-card p-3 shadow-xs"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium">{listing.fishName}</p>
-                        <p className="tabular-nums text-sm font-bold text-success">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate font-medium">{listing.fishName}</p>
+                          <Badge
+                            variant={isSold ? "secondary" : "outline"}
+                            className="shrink-0 text-[10px]"
+                          >
+                            {LISTING_STATUS_LABELS[listing.status] || "Available"}
+                          </Badge>
+                        </div>
+                        <p
+                          className={`tabular-nums text-sm font-bold ${
+                            isSold ? "text-muted-foreground line-through" : "text-success"
+                          }`}
+                        >
                           {formatFishPricePerKg(listing.pricePerKg)}
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 rounded-lg px-2 text-xs"
+                          onClick={() => toggleListingStatus(listing)}
+                        >
+                          {isSold ? "Available" : "Sold"}
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -177,7 +229,8 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
                         </Button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -230,6 +283,28 @@ export function FishListingDrawer({ kato, open, onOpenChange }) {
                       {errors.pricePerKg.message}
                     </p>
                   )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[LISTING_STATUS.AVAILABLE, LISTING_STATUS.SOLD].map((status) => (
+                      <Button
+                        key={status}
+                        type="button"
+                        variant={
+                          (watch("status") || LISTING_STATUS.AVAILABLE) === status
+                            ? "default"
+                            : "outline"
+                        }
+                        className="rounded-xl"
+                        onClick={() => setValue("status", status)}
+                      >
+                        {LISTING_STATUS_LABELS[status]}
+                      </Button>
+                    ))}
+                  </div>
+                  <input type="hidden" {...register("status")} />
                 </div>
 
                 <div className="flex gap-2">

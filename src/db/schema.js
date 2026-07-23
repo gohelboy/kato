@@ -1,4 +1,5 @@
 import {
+  boolean,
   doublePrecision,
   pgTable,
   text,
@@ -13,6 +14,7 @@ export const katos = pgTable("katos", {
   contactNumber: text("contact_number").notNull(),
   latitude: doublePrecision("latitude").notNull(),
   longitude: doublePrecision("longitude").notNull(),
+  isOpen: boolean("is_open").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -28,6 +30,7 @@ export const fishListings = pgTable("fish_listings", {
     .references(() => katos.id, { onDelete: "cascade" }),
   fishName: text("fish_name").notNull(),
   pricePerKg: doublePrecision("price_per_kg").notNull(),
+  status: text("status").notNull().default("available"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

@@ -1,4 +1,4 @@
-import { katos } from "@/db/schema";
+import { fishListings, katos } from "@/db/schema";
 import { db } from "@/lib/db";
 import { eq, desc, count } from "drizzle-orm";
 
@@ -22,6 +22,32 @@ export async function getAllKatos({ limit = 100, offset = 0 } = {}) {
 }
 
 /**
+ * Get all katos with nested fish listings (for map search)
+ */
+export async function getKatosWithListings({ limit = 100, offset = 0 } = {}) {
+  const { data: katoList, count } = await getAllKatos({ limit, offset });
+  const allListings = await db
+    .select()
+    .from(fishListings)
+    .orderBy(desc(fishListings.createdAt));
+
+  const listingsByKatoId = allListings.reduce((acc, listing) => {
+    if (!acc[listing.katoId]) {
+      acc[listing.katoId] = [];
+    }
+    acc[listing.katoId].push(listing);
+    return acc;
+  }, {});
+
+  const data = katoList.map((kato) => ({
+    ...kato,
+    listings: listingsByKatoId[kato.id] || [],
+  }));
+
+  return { data, count };
+}
+
+/**
  * Get a single kato by ID
  */
 export async function getKatoById(id) {
@@ -42,6 +68,7 @@ export async function createKato(katoData) {
       contactNumber: katoData.contactNumber,
       latitude: katoData.latitude,
       longitude: katoData.longitude,
+      isOpen: katoData.isOpen ?? true,
     })
     .returning();
 

@@ -6,6 +6,7 @@ import { PageSpinner } from "@/components/shared/PageSpinner";
 import { Button } from "@/components/ui/button";
 import { CallButton } from "@/components/ui/CallButton";
 import { NavigateButton } from "@/components/ui/NavigateButton";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { Badge } from "@/components/ui/badge";
 import {
   Drawer,
@@ -16,9 +17,13 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { fetchFishListings } from "@/lib/api/fishListing";
+import {
+  LISTING_STATUS,
+} from "@/lib/constants/listings";
+import { getKatoOpenLabel, isKatoOpen } from "@/lib/constants/kato";
 import { formatFishPricePerKg } from "@/lib/utils/format";
-import { Fish, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Clock, Fish, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 export function KatoDrawer({ open, onOpenChange, kato }) {
   const [listings, setListings] = useState([]);
@@ -42,7 +47,18 @@ export function KatoDrawer({ open, onOpenChange, kato }) {
     loadListings();
   }, [open, kato?.id]);
 
+  const availableListings = useMemo(
+    () =>
+      listings.filter(
+        (listing) =>
+          !listing.status || listing.status === LISTING_STATUS.AVAILABLE
+      ),
+    [listings]
+  );
+
   if (!kato) return null;
+
+  const katoIsOpen = isKatoOpen(kato);
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -55,11 +71,39 @@ export function KatoDrawer({ open, onOpenChange, kato }) {
               <p className="mt-0.5 truncate text-sm text-muted-foreground">
                 {kato.ownerName}
               </p>
+              <Badge
+                variant={katoIsOpen ? "default" : "secondary"}
+                className={`mt-2 rounded-lg ${
+                  katoIsOpen
+                    ? "bg-success text-success-foreground"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {getKatoOpenLabel(kato)}
+              </Badge>
             </div>
+            <ShareButton
+              katoId={kato.id}
+              katoName={kato.katoName}
+              label=""
+              size="icon-sm"
+              variant="ghost"
+              className="shrink-0 rounded-xl"
+            />
           </div>
         </DrawerHeader>
 
         <div className="space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
+          {!katoIsOpen && (
+            <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <p>
+                This kato is closed today. You can still call to check if they
+                open later.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2">
             <CallButton
               phoneNumber={kato.contactNumber}
@@ -82,28 +126,36 @@ export function KatoDrawer({ open, onOpenChange, kato }) {
                 <Fish className="h-5 w-5 text-primary" aria-hidden="true" />
                 <h3 className="font-semibold">Fish Available</h3>
               </div>
-              {!isLoadingListings && listings.length > 0 && (
-                <Badge variant="secondary">{listings.length}</Badge>
+              {!isLoadingListings && availableListings.length > 0 && (
+                <Badge variant="secondary">{availableListings.length}</Badge>
               )}
             </div>
 
             {isLoadingListings ? (
               <PageSpinner label="Loading fish…" className="py-6" />
-            ) : listings.length === 0 ? (
+            ) : availableListings.length === 0 ? (
               <EmptyState
                 icon={Fish}
-                title="No listings yet"
-                description="Call the owner to check what's available today."
+                title="No fish listed right now"
+                description="The owner may update stock later today. Call to ask what's fresh."
+                action={
+                  <CallButton
+                    phoneNumber={kato.contactNumber}
+                    label="Call owner"
+                    size="sm"
+                    className="rounded-xl gap-2"
+                  />
+                }
                 className="py-6"
               />
             ) : (
               <ul className="space-y-2" aria-label="Fish listings">
-                {listings.map((listing) => (
+                {availableListings.map((listing) => (
                   <li
                     key={listing.id}
                     className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3"
                   >
-                    <span className="min-w-0 truncate font-medium">
+                    <span className="block truncate font-medium">
                       {listing.fishName}
                     </span>
                     <span className="tabular-nums shrink-0 rounded-lg bg-success/10 px-2.5 py-1 text-sm font-bold text-success">

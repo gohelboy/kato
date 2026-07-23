@@ -13,7 +13,7 @@ export function useKatos() {
     try {
       setIsLoading(true);
       setError(null);
-      const result = await fetchKatosAPI();
+      const result = await fetchKatosAPI({ includeListings: true });
 
       if (result.success) {
         // Handle both nested and flat response structures

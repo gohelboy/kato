@@ -1,14 +1,15 @@
 "use client";
 
 import { EmptyState } from "@/components/shared/EmptyState";
+import { FlowSteps } from "@/components/shared/FlowSteps";
 import { PageSpinner } from "@/components/shared/PageSpinner";
 import { FishListingDrawer } from "@/components/owner/FishListingDrawer";
 import { KatoCard } from "@/components/owner/KatoCard";
 import { KatoFormDrawer } from "@/components/owner/KatoFormDrawer";
-import { Button } from "@/components/ui/button";
-import { MapPin, Plus, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 function DashboardContent() {
   const router = useRouter();
@@ -19,21 +20,31 @@ function DashboardContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [listingDrawerOpen, setListingDrawerOpen] = useState(false);
   const [listingKato, setListingKato] = useState(null);
+  const [listingCounts, setListingCounts] = useState({});
+  const [togglingOpenId, setTogglingOpenId] = useState(null);
 
   const fetchKatos = useCallback(async () => {
     try {
       setIsLoading(true);
       const { fetchKatos: fetchKatosAPI } = await import("@/lib/api/kato");
-      const result = await fetchKatosAPI();
+      const result = await fetchKatosAPI({ includeListings: true });
 
       if (result.success) {
-        setKatos(result.data?.data || []);
+        const data = result.data?.data || [];
+        setKatos(data);
+        const counts = data.reduce((acc, kato) => {
+          acc[kato.id] = kato.listings?.length ?? 0;
+          return acc;
+        }, {});
+        setListingCounts(counts);
       } else {
         setKatos([]);
+        setListingCounts({});
       }
     } catch (error) {
       console.error("Error fetching Katos:", error);
       setKatos([]);
+      setListingCounts({});
     } finally {
       setIsLoading(false);
     }
@@ -66,33 +77,87 @@ function DashboardContent() {
     setListingDrawerOpen(true);
   };
 
+  const handleToggleOpen = async (kato) => {
+    const nextIsOpen = kato.isOpen === false;
+    setTogglingOpenId(kato.id);
+
+    try {
+      const { updateKato } = await import("@/lib/api/kato");
+      const result = await updateKato(kato.id, { isOpen: nextIsOpen });
+
+      if (result.success) {
+        toast.success(nextIsOpen ? "Kato is now open" : "Kato marked as closed");
+        await fetchKatos();
+      } else {
+        toast.error(result.error || "Failed to update status");
+      }
+    } catch (error) {
+      console.error("Error toggling open status:", error);
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setTogglingOpenId(null);
+    }
+  };
+
   const handleFormSuccess = async () => {
     await fetchKatos();
     setDrawerOpen(false);
     setEditingKato(null);
   };
 
+  const hasKatos = katos.length > 0;
+  const hasAnyListings = useMemo(
+    () => Object.values(listingCounts).some((count) => count > 0),
+    [listingCounts]
+  );
+
+  const flowSteps = useMemo(
+    () => [
+      {
+        label: "Add your kato",
+        description: "Pin your market on the map",
+        complete: hasKatos,
+        current: !hasKatos,
+      },
+      {
+        label: "List today's fish",
+        description: "Set names and prices per kg",
+        complete: hasAnyListings,
+        current: hasKatos && !hasAnyListings,
+      },
+      {
+        label: "Share with buyers",
+        description: "Send your kato link out",
+        complete: false,
+        current: hasKatos && hasAnyListings,
+      },
+    ],
+    [hasKatos, hasAnyListings]
+  );
+
   if (isLoading) {
     return <PageSpinner label="Loading your katos…" fullScreen />;
   }
 
   return (
-    <div className="relative px-4 pb-[var(--fab-offset)] pt-4">
-      <div className="mb-6">
+    <div className="relative px-4 py-4 pb-nav">
+      <div className="mb-5">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Your Katos
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage locations and fish listings for buyers on the map
+          Set up once, then manage fish and share with buyers from here.
         </p>
       </div>
+
+      <FlowSteps steps={flowSteps} className="mb-6" />
 
       {katos.length === 0 ? (
         <EmptyState
           icon={Store}
           title="No kato yet"
-          description="Register your fish market location so buyers can find you on the map."
-          actionLabel="Add Your First Kato"
+          description="Add your fish market location. Buyers will find you on the Map tab."
+          actionLabel="Add your first kato"
           onAction={handleCreateNew}
         />
       ) : (
@@ -103,20 +168,11 @@ function DashboardContent() {
               kato={kato}
               onEdit={handleEdit}
               onManageFish={handleManageListings}
+              onToggleOpen={handleToggleOpen}
+              isTogglingOpen={togglingOpenId === kato.id}
             />
           ))}
         </div>
-      )}
-
-      {katos.length > 0 && (
-        <Button
-          onClick={handleCreateNew}
-          size="icon-lg"
-          className="fixed bottom-[var(--fab-offset)] right-4 z-40 h-14 w-14 rounded-2xl shadow-xl"
-          aria-label="Add new kato"
-        >
-          <Plus className="h-6 w-6" aria-hidden="true" />
-        </Button>
       )}
 
       <KatoFormDrawer
@@ -131,7 +187,10 @@ function DashboardContent() {
         open={listingDrawerOpen}
         onOpenChange={(open) => {
           setListingDrawerOpen(open);
-          if (!open) setListingKato(null);
+          if (!open) {
+            setListingKato(null);
+            fetchKatos();
+          }
         }}
       />
     </div>

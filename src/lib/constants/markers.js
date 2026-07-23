@@ -2,6 +2,7 @@ import { Fill, Icon, Stroke, Style, Text } from "ol/style";
 
 export const MARKER_STYLES = {
   PIN_COLOR: "#1e6b8a",
+  CLOSED_PIN_COLOR: "#94a3b8",
   PIN_STROKE: "#ffffff",
   FISH_SCALE: 1,
   PIN_SCALE: 0.85,
@@ -21,15 +22,21 @@ const PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="48" 
   <circle cx="18" cy="13" r="5.5" fill="${MARKER_STYLES.PIN_STROKE}"/>
 </svg>`;
 
-const FISH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
-  <circle cx="22" cy="22" r="20" fill="${MARKER_STYLES.PIN_COLOR}" stroke="${MARKER_STYLES.PIN_STROKE}" stroke-width="2.5"/>
+const FISH_SVG = (fillColor) => `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <circle cx="22" cy="22" r="20" fill="${fillColor}" stroke="${MARKER_STYLES.PIN_STROKE}" stroke-width="2.5"/>
   <path fill="${MARKER_STYLES.PIN_STROKE}" d="M12 22c0-5 4.5-9 10-9 3.2 0 6 1.4 7.8 3.6l5.2-2.8v12.4l-5.2-2.8C28 25.6 25.2 27 22 27c-5.5 0-10-4-10-5z"/>
-  <circle cx="17" cy="20" r="1.8" fill="${MARKER_STYLES.PIN_COLOR}"/>
-  
+  <circle cx="17" cy="20" r="1.8" fill="${fillColor}"/>
 </svg>`;
 
+export function getFishIconSrc(isOpen = true) {
+  const color = isOpen
+    ? MARKER_STYLES.PIN_COLOR
+    : MARKER_STYLES.CLOSED_PIN_COLOR;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(FISH_SVG(color))}`;
+}
+
+export const KATO_FISH_ICON_SRC = getFishIconSrc(true);
 export const KATO_PIN_ICON_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PIN_SVG)}`;
-export const KATO_FISH_ICON_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(FISH_SVG)}`;
 
 export function createPinIconStyle(scale = MARKER_STYLES.PIN_SCALE) {
   return new Style({
@@ -43,11 +50,15 @@ export function createPinIconStyle(scale = MARKER_STYLES.PIN_SCALE) {
   });
 }
 
-export function createFishIconStyle(scale = MARKER_STYLES.FISH_SCALE) {
+export function createFishIconStyle(
+  scale = MARKER_STYLES.FISH_SCALE,
+  isOpen = true
+) {
   return new Style({
     image: new Icon({
-      src: KATO_FISH_ICON_SRC,
-      scale,
+      src: getFishIconSrc(isOpen),
+      scale: isOpen ? scale : scale * 0.92,
+      opacity: isOpen ? 1 : 0.85,
       anchor: [0.5, 0.5],
       anchorXUnits: "fraction",
       anchorYUnits: "fraction",
@@ -55,16 +66,23 @@ export function createFishIconStyle(scale = MARKER_STYLES.FISH_SCALE) {
   });
 }
 
-export function createKatoMarkerStyle(katoName, { showLabel = true } = {}) {
-  const styles = [createFishIconStyle()];
+export function createKatoMarkerStyle(
+  katoName,
+  { showLabel = true, isOpen = true } = {}
+) {
+  const styles = [createFishIconStyle(MARKER_STYLES.FISH_SCALE, isOpen)];
 
   if (showLabel && katoName) {
     styles.push(
       new Style({
         text: new Text({
-          text: katoName,
+          text: isOpen ? katoName : `${katoName} (Closed)`,
           offsetY: MARKER_STYLES.TEXT_OFFSET_Y,
-          fill: new Fill({ color: MARKER_STYLES.TEXT_FILL_COLOR }),
+          fill: new Fill({
+            color: isOpen
+              ? MARKER_STYLES.TEXT_FILL_COLOR
+              : MARKER_STYLES.CLOSED_PIN_COLOR,
+          }),
           stroke: new Stroke({
             color: MARKER_STYLES.TEXT_STROKE_COLOR,
             width: MARKER_STYLES.TEXT_STROKE_WIDTH,

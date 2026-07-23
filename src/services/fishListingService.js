@@ -2,6 +2,13 @@ import { fishListings } from "@/db/schema";
 import { db } from "@/lib/db";
 import { desc, eq } from "drizzle-orm";
 
+export async function getAllListings() {
+  return db
+    .select()
+    .from(fishListings)
+    .orderBy(desc(fishListings.createdAt));
+}
+
 export async function getListingsByKatoId(katoId) {
   return db
     .select()
@@ -27,6 +34,7 @@ export async function createFishListing(katoId, listingData) {
       katoId,
       fishName: listingData.fishName,
       pricePerKg: listingData.pricePerKg,
+      status: listingData.status || "available",
     })
     .returning();
 

@@ -45,6 +45,7 @@ export async function PUT(request, { params }) {
     if (validated.latitude !== undefined) updates.latitude = validated.latitude;
     if (validated.longitude !== undefined)
       updates.longitude = validated.longitude;
+    if (validated.isOpen !== undefined) updates.isOpen = validated.isOpen;
 
     if (Object.keys(updates).length === 0) {
       return createErrorResponse(new Error("No fields to update"), 400);
